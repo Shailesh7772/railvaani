@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TTS Test - Railway Announcements</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .language-selector {
+            margin: 10px 0;
+        }
+        select {
+            padding: 8px;
+            margin: 5px;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+        }
+        button {
+            background: #3498db;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #2980b9;
+        }
+        .status {
+            margin: 10px 0;
+            padding: 10px;
+            border-radius: 4px;
+        }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        .info { background: #d1ecf1; color: #0c5460; }
+        .voice-info {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚂 Railway Announcements TTS Test</h1>
+        
+        <div class="test-section">
+            <h3>Test Text-to-Speech for Different Languages</h3>
+            <div class="language-selector">
+                <label for="language">Select Language:</label>
+                <select id="language">
+                    <option value="hi">Hindi (हिन्दी)</option>
+                    <option value="ta">Tamil (தமிழ்)</option>
+                    <option value="te">Telugu (తెలుగు)</option>
+                    <option value="bn">Bengali (বাংলা)</option>
+                    <option value="gu">Gujarati (ગુજરાતી)</option>
+                    <option value="kn">Kannada (ಕನ್ನಡ)</option>
+                    <option value="ml">Malayalam (മലയാളം)</option>
+                    <option value="mr">Marathi (मराठी)</option>
+                    <option value="pa">Punjabi (ਪੰਜਾਬੀ)</option>
+                    <option value="ur">Urdu (اردو)</option>
+                    <option value="es">Spanish (Español)</option>
+                    <option value="fr">French (Français)</option>
+                    <option value="de">German (Deutsch)</option>
+                    <option value="it">Italian (Italiano)</option>
+                    <option value="pt">Portuguese (Português)</option>
+                    <option value="ru">Russian (Русский)</option>
+                    <option value="tr">Turkish (Türkçe)</option>
+                    <option value="ar">Arabic (العربية)</option>
+                    <option value="zh">Chinese (中文)</option>
+                    <option value="ja">Japanese (日本語)</option>
+                    <option value="ko">Korean (한국어)</option>
+                    <option value="id">Indonesian (Bahasa Indonesia)</option>
+                    <option value="th">Thai (ไทย)</option>
+                    <option value="vi">Vietnamese (Tiếng Việt)</option>
+                    <option value="en">English</option>
+                </select>
+            </div>
+            
+            <div>
+                <label for="testText">Test Text:</label><br>
+                <textarea id="testText" rows="3" cols="80" style="width: 100%; padding: 8px; margin: 5px 0; border-radius: 4px; border: 1px solid #ccc;">Train 12627 Karnataka Express is ready to depart from Platform 6.</textarea>
+            </div>
+            
+            <button onclick="testTTS()">🔊 Test TTS</button>
+            <button onclick="stopTTS()">⏹️ Stop</button>
+            <button onclick="showVoices()">🎤 Show Available Voices</button>
+            
+            <div id="status"></div>
+            <div id="voiceInfo" class="voice-info"></div>
+        </div>
+        
+        <div class="test-section">
+            <h3>Available Voices</h3>
+            <div id="voicesList"></div>
+        </div>
+    </div>
+
+    <script>
+        // Language to BCP47 mapping
+        const LANGUAGE_MAP = {
+            hi: "hi-IN", ta: "ta-IN", te: "te-IN", bn: "bn-IN", gu: "gu-IN", kn: "kn-IN", 
+            ml: "ml-IN", mr: "mr-IN", pa: "pa-IN", ur: "ur-PK",
+            es: "es-ES", fr: "fr-FR", de: "de-DE", it: "it-IT", pt: "pt-BR", ru: "ru-RU", 
+            tr: "tr-TR", ar: "ar-SA", zh: "zh-CN", ja: "ja-JP", ko: "ko-KR", 
+            id: "id-ID", th: "th-TH", vi: "vi-VN", en: "en-US"
+        };
+
+        // Preferred voice names for each language
+        const VOICE_PREFERENCES = {
+            hi: ["Microsoft Madhur", "Microsoft Heera", "Microsoft Hemant", "Google हिन्दी", "Hindi (India)", "Hindi"],
+            ta: ["Microsoft Valluvar", "Google தமிழ்", "Tamil (India)", "Tamil"],
+            te: ["Microsoft Mohan", "Microsoft Shruti", "Google తెలుగు", "Telugu (India)", "Telugu"],
+            bn: ["Microsoft Sayan", "Google বাংলা", "Bengali (India)", "Bengali"],
+            gu: ["Microsoft Dhwani", "Google ગુજરાતી", "Gujarati (India)", "Gujarati"],
+            kn: ["Microsoft Gagan", "Google ಕನ್ನಡ", "Kannada (India)", "Kannada"],
+            ml: ["Microsoft Midhun", "Google മലയാളം", "Malayalam (India)", "Malayalam"],
+            mr: ["Microsoft Manohar", "Google मराठी", "Marathi (India)", "Marathi"],
+            pa: ["Microsoft NoorPreet", "Google ਪੰਜਾਬੀ", "Punjabi (India)", "Punjabi"],
+            ur: ["Microsoft Asad", "Google اردو", "Urdu (Pakistan)", "Urdu"],
+            es: ["Microsoft Alvaro", "Google Español", "Spanish (Spain)", "Spanish"],
+            fr: ["Microsoft Denise", "Google Français", "French (France)", "French"],
+            de: ["Microsoft Katja", "Google Deutsch", "German (Germany)", "German"],
+            it: ["Microsoft Isabella", "Google Italiano", "Italian (Italy)", "Italian"],
+            pt: ["Microsoft Antonio", "Google Português", "Portuguese (Brazil)", "Portuguese"],
+            ru: ["Microsoft Dmitry", "Google Русский", "Russian (Russia)", "Russian"],
+            tr: ["Microsoft Ahmet", "Google Türkçe", "Turkish (Turkey)", "Turkish"],
+            ar: ["Microsoft Hamed", "Google العربية", "Arabic (Saudi Arabia)", "Arabic"],
+            zh: ["Microsoft Xiaoxiao", "Google 中文", "Chinese (China)", "Chinese"],
+            ja: ["Microsoft Nanami", "Google 日本語", "Japanese (Japan)", "Japanese"],
+            ko: ["Microsoft SunHi", "Google 한국어", "Korean (Korea)", "Korean"],
+            id: ["Microsoft Ardi", "Google Bahasa Indonesia", "Indonesian (Indonesia)", "Indonesian"],
+            th: ["Microsoft Premwadee", "Google ไทย", "Thai (Thailand)", "Thai"],
+            vi: ["Microsoft HoaiMy", "Google Tiếng Việt", "Vietnamese (Vietnam)", "Vietnamese"],
+            en: ["Microsoft Heera", "Microsoft Zira", "Google US English", "English"]
+        };
+
+        function prepareTextForSpeech(text) {
+            // Split multi-digit numbers for digit-by-digit reading
+            let prepared = text.replace(/\d{2,}/g, (match) => match.split("").join(" "));
+            // Add pauses for better pronunciation
+            prepared = prepared.replace(/\./g, ". ");
+            prepared = prepared.replace(/,/g, ", ");
+            return prepared.trim();
+        }
+
+        function findBestVoice(language) {
+            const voices = speechSynthesis.getVoices();
+            if (voices.length === 0) return null;
+
+            const bcp47 = LANGUAGE_MAP[language] || "en-US";
+            const preferences = VOICE_PREFERENCES[language] || [];
+
+            // First, try exact language match with preferred names
+            const exactLangVoices = voices.filter(v => v.lang?.toLowerCase() === bcp47.toLowerCase());
+            for (const preference of preferences) {
+                const voice = exactLangVoices.find(v => v.name.includes(preference));
+                if (voice) return voice;
+            }
+
+            // Try any voice with exact language match
+            if (exactLangVoices.length > 0) return exactLangVoices[0];
+
+            // Try language prefix match (e.g., "hi" for "hi-IN")
+            const langPrefix = bcp47.split("-")[0];
+            const prefixVoices = voices.filter(v => v.lang?.toLowerCase().startsWith(langPrefix));
+            for (const preference of preferences) {
+                const voice = prefixVoices.find(v => v.name.includes(preference));
+                if (voice) return voice;
+            }
+
+            // Try any voice with language prefix
+            if (prefixVoices.length > 0) return prefixVoices[0];
+
+            // Fallback to English
+            const englishVoices = voices.filter(v => v.lang?.toLowerCase().startsWith("en"));
+            return englishVoices[0] || voices[0];
+        }
+
+        function showStatus(message, type = 'info') {
+            const statusDiv = document.getElementById('status');
+            statusDiv.innerHTML = `<div class="status ${type}">${message}</div>`;
+        }
+
+        function testTTS() {
+            const language = document.getElementById('language').value;
+            const text = document.getElementById('testText').value;
+            
+            if (!text.trim()) {
+                showStatus('Please enter some text to test', 'error');
+                return;
+            }
+
+            if (!('speechSynthesis' in window)) {
+                showStatus('Speech synthesis not supported in this browser', 'error');
+                return;
+            }
+
+            const preparedText = prepareTextForSpeech(text);
+            const utterance = new SpeechSynthesisUtterance(preparedText);
+            
+            // Set language
+            const bcp47 = LANGUAGE_MAP[language] || "en-US";
+            utterance.lang = bcp47;
+            
+            // Set voice properties
+            utterance.rate = 0.9;
+            utterance.pitch = 1.0;
+            utterance.volume = 1.0;
+
+            // Find and set the best voice
+            const voice = findBestVoice(language);
+            if (voice) {
+                utterance.voice = voice;
+                document.getElementById('voiceInfo').innerHTML = 
+                    `Using voice: ${voice.name} (${voice.lang})`;
+            } else {
+                document.getElementById('voiceInfo').innerHTML = 
+                    `No specific voice found for ${language}, using default`;
+            }
+
+            utterance.onstart = () => {
+                showStatus(`🔊 Speaking in ${language}...`, 'success');
+            };
+            
+            utterance.onend = () => {
+                showStatus('✅ Speech completed', 'success');
+            };
+            
+            utterance.onerror = (event) => {
+                showStatus(`❌ Speech error: ${event.error}`, 'error');
+            };
+
+            // Start speaking
+            speechSynthesis.speak(utterance);
+        }
+
+        function stopTTS() {
+            speechSynthesis.cancel();
+            showStatus('⏹️ Speech stopped', 'info');
+        }
+
+        function showVoices() {
+            const voices = speechSynthesis.getVoices();
+            const voicesList = document.getElementById('voicesList');
+            
+            if (voices.length === 0) {
+                voicesList.innerHTML = '<p>No voices available. Try refreshing the page.</p>';
+                return;
+            }
+
+            let html = '<h4>Available Voices:</h4><ul>';
+            voices.forEach(voice => {
+                html += `<li><strong>${voice.name}</strong> - ${voice.lang} ${voice.default ? '(Default)' : ''}</li>`;
+            });
+            html += '</ul>';
+            
+            voicesList.innerHTML = html;
+        }
+
+        // Load voices when page loads
+        window.addEventListener('load', () => {
+            if ('speechSynthesis' in window) {
+                // Wait for voices to load
+                speechSynthesis.onvoiceschanged = () => {
+                    showVoices();
+                };
+                showVoices();
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TTS Test - Telugu & All Languages</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+        }
+        .test-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        .test-card {
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 15px;
+            background: #fafafa;
+        }
+        .language-name {
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+        .test-text {
+            font-size: 14px;
+            margin: 10px 0;
+            padding: 8px;
+            background: white;
+            border-radius: 4px;
+            border: 1px solid #eee;
+        }
+        button {
+            background: #3498db;
+            color: white;
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #2980b9;
+        }
+        button:disabled {
+            background: #bdc3c7;
+            cursor: not-allowed;
+        }
+        .status {
+            margin: 10px 0;
+            padding: 8px;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        .info { background: #d1ecf1; color: #0c5460; }
+        .voice-info {
+            font-size: 11px;
+            color: #666;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚂 TTS Test - Telugu & All Languages</h1>
+        
+        <div class="test-grid" id="testGrid">
+            <!-- Test cards will be generated here -->
+        </div>
+        
+        <div style="text-align: center; margin: 20px 0;">
+            <button onclick="testAllLanguages()">🔊 Test All Languages</button>
+            <button onclick="stopAllSpeech()">⏹️ Stop All</button>
+            <button onclick="showVoiceInfo()">🎤 Show Voice Info</button>
+        </div>
+        
+        <div id="status"></div>
+    </div>
+
+    <script>
+        // Test data for different languages
+        const testData = [
+            { code: "te", name: "Telugu (తెలుగు)", text: "రైలు 12627 Karnataka Express ప్లాట్‌ఫారమ్ 6 నుండి బయలుదేరడానికి సిద్ధంగా ఉంది।" },
+            { code: "hi", name: "Hindi (हिंदी)", text: "ट्रेन 12627 Karnataka Express प्लेटफॉर्म 6 से प्रस्थान के लिए तैयार है।" },
+            { code: "ta", name: "Tamil (தமிழ்)", text: "ரயில் 12627 Karnataka Express பிளாட்பார்ம் 6 இலிருந்து புறப்படத் தயாராக உள்ளது।" },
+            { code: "bn", name: "Bengali (বাংলা)", text: "ট্রেন 12627 Karnataka Express প্ল্যাটফর্ম 6 থেকে প্রস্থানের জন্য প্রস্তুত।" },
+            { code: "gu", name: "Gujarati (ગુજરાતી)", text: "ટ્રેન 12627 Karnataka Express પ્લેટફોર્મ 6 થી પ્રસ્થાન માટે તૈયાર છે।" },
+            { code: "kn", name: "Kannada (ಕನ್ನಡ)", text: "ರೈಲು 12627 Karnataka Express ಪ್ಲಾಟ್‌ಫಾರ್ಮ್ 6 ರಿಂದ ಹೊರಡಲು ಸಿದ್ಧವಾಗಿದೆ।" },
+            { code: "pa", name: "Punjabi (ਪੰਜਾਬੀ)", text: "ਟ੍ਰੇਨ 12627 Karnataka Express ਪਲੇਟਫਾਰਮ 6 ਤੋਂ ਰਵਾਨਾ ਹੋਣ ਲਈ ਤਿਆਰ ਹੈ।" },
+            { code: "ur", name: "Urdu (اردو)", text: "ٹرین 12627 Karnataka Express پلیٹ فارم 6 سے روانہ ہونے کے لیے تیار ہے۔" },
+            { code: "es", name: "Spanish (Español)", text: "El tren 12627 Karnataka Express está listo para salir del andén 6." },
+            { code: "fr", name: "French (Français)", text: "Le train 12627 Karnataka Express est prêt à quitter le quai 6." },
+            { code: "de", name: "German (Deutsch)", text: "Der Zug 12627 Karnataka Express ist bereit, von Gleis 6 abzufahren." },
+            { code: "ar", name: "Arabic (العربية)", text: "القطار 12627 Karnataka Express جاهز للمغادرة من المنصة 6." },
+            { code: "zh", name: "Chinese (中文)", text: "火车 12627 Karnataka Express 准备从 6 号站台出发。" },
+            { code: "ja", name: "Japanese (日本語)", text: "列車 12627 Karnataka Express は 6 番ホームから出発する準備ができています。" },
+            { code: "ko", name: "Korean (한국어)", text: "기차 12627 Karnataka Express는 6번 플랫폼에서 출발할 준비가 되었습니다." },
+            { code: "en", name: "English", text: "Train 12627 Karnataka Express is ready to depart from Platform 6." }
+        ];
+
+        // Language to BCP47 mapping
+        const LANGUAGE_MAP = {
+            hi: "hi-IN", ta: "ta-IN", te: "te-IN", bn: "bn-IN", gu: "gu-IN", kn: "kn-IN", 
+            ml: "ml-IN", mr: "mr-IN", pa: "pa-IN", ur: "ur-PK",
+            es: "es-ES", fr: "fr-FR", de: "de-DE", it: "it-IT", pt: "pt-BR", ru: "ru-RU", 
+            tr: "tr-TR", ar: "ar-SA", zh: "zh-CN", ja: "ja-JP", ko: "ko-KR", 
+            id: "id-ID", th: "th-TH", vi: "vi-VN", en: "en-US"
+        };
+
+        // Preferred voice names for each language
+        const VOICE_PREFERENCES = {
+            hi: ["Microsoft Madhur", "Microsoft Heera", "Microsoft Hemant", "Google हिन्दी", "Hindi (India)", "Hindi"],
+            ta: ["Microsoft Valluvar", "Google தமிழ்", "Tamil (India)", "Tamil"],
+            te: ["Microsoft Mohan", "Microsoft Shruti", "Google తెలుగు", "Telugu (India)", "Telugu"],
+            bn: ["Microsoft Sayan", "Google বাংলা", "Bengali (India)", "Bengali"],
+            gu: ["Microsoft Dhwani", "Google ગુજરાતી", "Gujarati (India)", "Gujarati"],
+            kn: ["Microsoft Gagan", "Google ಕನ್ನಡ", "Kannada (India)", "Kannada"],
+            ml: ["Microsoft Midhun", "Google മലയാളം", "Malayalam (India)", "Malayalam"],
+            mr: ["Microsoft Manohar", "Google मराठी", "Marathi (India)", "Marathi"],
+            pa: ["Microsoft NoorPreet", "Google ਪੰਜਾਬੀ", "Punjabi (India)", "Punjabi"],
+            ur: ["Microsoft Asad", "Google اردو", "Urdu (Pakistan)", "Urdu"],
+            es: ["Microsoft Alvaro", "Google Español", "Spanish (Spain)", "Spanish"],
+            fr: ["Microsoft Denise", "Google Français", "French (France)", "French"],
+            de: ["Microsoft Katja", "Google Deutsch", "German (Germany)", "German"],
+            it: ["Microsoft Isabella", "Google Italiano", "Italian (Italy)", "Italian"],
+            pt: ["Microsoft Antonio", "Google Português", "Portuguese (Brazil)", "Portuguese"],
+            ru: ["Microsoft Dmitry", "Google Русский", "Russian (Russia)", "Russian"],
+            tr: ["Microsoft Ahmet", "Google Türkçe", "Turkish (Turkey)", "Turkish"],
+            ar: ["Microsoft Hamed", "Google العربية", "Arabic (Saudi Arabia)", "Arabic"],
+            zh: ["Microsoft Xiaoxiao", "Google 中文", "Chinese (China)", "Chinese"],
+            ja: ["Microsoft Nanami", "Google 日本語", "Japanese (Japan)", "Japanese"],
+            ko: ["Microsoft SunHi", "Google 한국어", "Korean (Korea)", "Korean"],
+            id: ["Microsoft Ardi", "Google Bahasa Indonesia", "Indonesian (Indonesia)", "Indonesian"],
+            th: ["Microsoft Premwadee", "Google ไทย", "Thai (Thailand)", "Thai"],
+            vi: ["Microsoft HoaiMy", "Google Tiếng Việt", "Vietnamese (Vietnam)", "Vietnamese"],
+            en: ["Microsoft Heera", "Microsoft Zira", "Google US English", "English"]
+        };
+
+        function prepareTextForSpeech(text) {
+            // Split multi-digit numbers for digit-by-digit reading
+            let prepared = text.replace(/\d{2,}/g, (match) => match.split("").join(" "));
+            // Add pauses for better pronunciation
+            prepared = prepared.replace(/\./g, ". ");
+            prepared = prepared.replace(/,/g, ", ");
+            return prepared.trim();
+        }
+
+        function findBestVoice(language) {
+            const voices = speechSynthesis.getVoices();
+            if (voices.length === 0) return null;
+
+            const bcp47 = LANGUAGE_MAP[language] || "en-US";
+            const preferences = VOICE_PREFERENCES[language] || [];
+
+            // First, try exact language match with preferred names
+            const exactLangVoices = voices.filter(v => v.lang?.toLowerCase() === bcp47.toLowerCase());
+            for (const preference of preferences) {
+                const voice = exactLangVoices.find(v => v.name.includes(preference));
+                if (voice) return voice;
+            }
+
+            // Try any voice with exact language match
+            if (exactLangVoices.length > 0) return exactLangVoices[0];
+
+            // Try language prefix match (e.g., "te" for "te-IN")
+            const langPrefix = bcp47.split("-")[0];
+            const prefixVoices = voices.filter(v => v.lang?.toLowerCase().startsWith(langPrefix));
+            for (const preference of preferences) {
+                const voice = prefixVoices.find(v => v.name.includes(preference));
+                if (voice) return voice;
+            }
+
+            // Try any voice with language prefix
+            if (prefixVoices.length > 0) return prefixVoices[0];
+
+            // Fallback to English
+            const englishVoices = voices.filter(v => v.lang?.toLowerCase().startsWith("en"));
+            return englishVoices[0] || voices[0];
+        }
+
+        function showStatus(message, type = 'info') {
+            const statusDiv = document.getElementById('status');
+            statusDiv.innerHTML = `<div class="status ${type}">${message}</div>`;
+        }
+
+        function testTTS(language, text) {
+            if (!('speechSynthesis' in window)) {
+                showStatus('Speech synthesis not supported in this browser', 'error');
+                return;
+            }
+
+            const preparedText = prepareTextForSpeech(text);
+            const utterance = new SpeechSynthesisUtterance(preparedText);
+            
+            // Set language
+            const bcp47 = LANGUAGE_MAP[language] || "en-US";
+            utterance.lang = bcp47;
+            
+            // Set voice properties
+            utterance.rate = 0.9;
+            utterance.pitch = 1.0;
+            utterance.volume = 1.0;
+
+            // Find and set the best voice
+            const voice = findBestVoice(language);
+            if (voice) {
+                utterance.voice = voice;
+                console.log(`Using voice: ${voice.name} (${voice.lang}) for ${language}`);
+            } else {
+                console.log(`No specific voice found for ${language}, using default`);
+            }
+
+            utterance.onstart = () => {
+                showStatus(`🔊 Speaking ${language}...`, 'success');
+            };
+            
+            utterance.onend = () => {
+                showStatus(`✅ ${language} speech completed`, 'success');
+            };
+            
+            utterance.onerror = (event) => {
+                showStatus(`❌ ${language} speech error: ${event.error}`, 'error');
+            };
+
+            // Start speaking
+            speechSynthesis.speak(utterance);
+        }
+
+        function testAllLanguages() {
+            showStatus('🔊 Testing all languages...', 'info');
+            testData.forEach((item, index) => {
+                setTimeout(() => {
+                    testTTS(item.code, item.text);
+                }, index * 3000); // 3 second delay between each language
+            });
+        }
+
+        function stopAllSpeech() {
+            speechSynthesis.cancel();
+            showStatus('⏹️ All speech stopped', 'info');
+        }
+
+        function showVoiceInfo() {
+            const voices = speechSynthesis.getVoices();
+            let info = `<div class="status info"><strong>Available Voices (${voices.length}):</strong><br>`;
+            voices.forEach(voice => {
+                info += `${voice.name} - ${voice.lang} ${voice.default ? '(Default)' : ''}<br>`;
+            });
+            info += '</div>';
+            document.getElementById('status').innerHTML = info;
+        }
+
+        function generateTestCards() {
+            const grid = document.getElementById('testGrid');
+            testData.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'test-card';
+                card.innerHTML = `
+                    <div class="language-name">${item.name}</div>
+                    <div class="test-text">${item.text}</div>
+                    <button onclick="testTTS('${item.code}', '${item.text}')">🔊 Test ${item.code}</button>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // Initialize the page
+        window.addEventListener('load', () => {
+            generateTestCards();
+            if ('speechSynthesis' in window) {
+                // Wait for voices to load
+                speechSynthesis.onvoiceschanged = () => {
+                    showStatus('🎤 Voices loaded successfully!', 'success');
+                };
+            }
+        });
+    </script>
+</body>
+</html>

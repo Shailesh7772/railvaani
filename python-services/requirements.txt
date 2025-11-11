@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+transformers
+torch
+edge-tts
+sentencepiece
+faster-whisper
+gTTS
+TTS==0.22.0
